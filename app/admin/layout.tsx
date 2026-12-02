@@ -2,16 +2,7 @@ import Link from "next/link";
 import { requireAdmin } from "@/lib/auth/admin";
 import { UserButton } from "@clerk/nextjs";
 
-const navigation = [
-  {
-    label: "Test Catalog",
-    href: "/admin/test-catalog/new",
-  },
-  {
-    label: "Create Test Report",
-    href: "/admin/test-report/new",
-  },
-];
+import { AdminNav } from "@/components/admin/admin-nav";
 
 export default async function AdminLayout({
   children,
@@ -27,7 +18,7 @@ export default async function AdminLayout({
     <div className="min-h-screen bg-muted/30">
       <div className="flex min-h-screen flex-col md:flex-row">
         {/* Sidebar */}
-        <aside className="w-full border-b bg-background md:w-64 md:border-b-0 md:border-r">
+        <aside className="flex w-full flex-col border-b bg-background md:sticky md:top-0 md:h-screen md:w-64 md:border-b-0 md:border-r">
           <div className="border-b px-6 py-5">
             <Link href="/admin" className="text-xl font-bold tracking-tight">
               Veritas<span className="text-primary">Lab</span>
@@ -38,25 +29,14 @@ export default async function AdminLayout({
             </p>
           </div>
 
-          <nav
-            aria-label="Admin navigation"
-            className="flex gap-2 overflow-x-auto p-3 md:flex-col md:gap-1"
-          >
-            {navigation.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                className="shrink-0 rounded-md px-3 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-              >
-                {item.label}
-              </Link>
-            ))}
-          </nav>
+          <AdminNav />
 
-          <div className="hidden border-t p-4 md:mt-auto md:block">
-            <p className="text-xs text-muted-foreground">Signed in as</p>
-            <p className="mt-1 truncate text-sm font-medium">{adminName}</p>
+          <div className="hidden items-center gap-3 border-t p-4 md:mt-auto md:flex">
             <UserButton />
+            <div className="min-w-0">
+              <p className="text-xs text-muted-foreground">Signed in as</p>
+              <p className="truncate text-sm font-medium">{adminName}</p>
+            </div>
           </div>
         </aside>
 

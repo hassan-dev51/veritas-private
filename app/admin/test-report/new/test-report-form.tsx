@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Controller, useForm } from "react-hook-form";
 
@@ -41,59 +42,91 @@ import {
   CommandList,
 } from "@/components/ui/command";
 import { createTestReport } from "./actions";
+import { updateTestReport } from "../actions";
+
+const emptyValues: TestReportFormValues = {
+  testId: "",
+  clientName: "",
+  address: "",
+  serviceDescription: "",
+  regulation: "",
+  studyScope: "",
+  testStartDate: "",
+  testEndDate: "",
+  finalReportDate: "",
+};
 
 type TestReportFormProps = {
   tests: ActiveTestOption[];
+  /** When provided, the form edits this existing report instead of creating one. */
+  report?: {
+    id: string;
+    reportNo: string;
+    values: TestReportFormValues;
+  };
 };
 
-export function TestReportForm({ tests }: TestReportFormProps) {
+export function TestReportForm({ tests, report }: TestReportFormProps) {
+  const router = useRouter();
+  const isEditing = Boolean(report);
+  const initialValues = report?.values ?? emptyValues;
+
   const [testOpen, setTestOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
-const [submitSuccess, setSubmitSuccess] = useState<string | null>(null);
+  const [submitSuccess, setSubmitSuccess] = useState<string | null>(null);
   const form = useForm<TestReportFormValues>({
     resolver: zodResolver(testReportSchema),
-    mode: "onChange", 
-    defaultValues: {
-      testId: "",
-      clientName: "",
-      address: "",
-      serviceDescription: "",
-      regulation: "",
-      studyScope: "",
-      testStartDate: "",
-      testEndDate: "",
-      finalReportDate: "",
-    },
+    mode: "onChange",
+    defaultValues: initialValues,
   });
 
- 
   const errors = form.formState.errors;
 
-  console.log(form.formState.errors)
-async function handleFormSubmit(values: TestReportFormValues) {
-    console.log(form.formState.errors)
-  setSubmitError(null);
-  setSubmitSuccess(null);
-  setIsSubmitting(true);
-
-  try {
-    const result = await createTestReport(values);
-
-    if (!result.success) {
-      setSubmitError(result.error);
-      return;
-    }
-
-    setSubmitSuccess(`Report ${result.reportNo} created successfully.`);
-
-    form.reset();
-  } catch {
-    setSubmitError("Something went wrong. Please try again.");
-  } finally {
-    setIsSubmitting(false);
+  // Also render the initial value into the server HTML, so fields are filled
+  // immediately instead of staying empty until the page finishes hydrating.
+  function registerField(
+    name: Exclude<keyof TestReportFormValues, "testId">,
+  ) {
+    return { ...form.register(name), defaultValue: initialValues[name] };
   }
-}
+
+  async function handleFormSubmit(values: TestReportFormValues) {
+    setSubmitError(null);
+    setSubmitSuccess(null);
+    setIsSubmitting(true);
+
+    try {
+      if (report) {
+        const result = await updateTestReport(report.id, values);
+
+        if (!result.success) {
+          setSubmitError(result.error);
+          setIsSubmitting(false);
+          return;
+        }
+
+        // Keep the button disabled while navigating back to the report.
+        router.push(`/admin/test-report/${result.reportId}`);
+        return;
+      }
+
+      const result = await createTestReport(values);
+
+      if (!result.success) {
+        setSubmitError(result.error);
+        return;
+      }
+
+      setSubmitSuccess(`Report ${result.reportNo} created successfully.`);
+
+      form.reset();
+    } catch {
+      setSubmitError("Something went wrong. Please try again.");
+    } finally {
+      if (!report) setIsSubmitting(false);
+    }
+  }
 
   return (
     <form
@@ -223,7 +256,7 @@ async function handleFormSubmit(values: TestReportFormValues) {
               placeholder="Enter client or company name"
               maxLength={200}
               aria-invalid={Boolean(errors.clientName)}
-              {...form.register("clientName")}
+              {...registerField("clientName")}
             />
 
             <FieldError errors={[errors.clientName]} />
@@ -233,10 +266,17 @@ async function handleFormSubmit(values: TestReportFormValues) {
           <Field>
             <FieldLabel htmlFor="reportNo">Report Number</FieldLabel>
 
-            <Input id="reportNo" value="Generated automatically" disabled />
+            <Input
+              id="reportNo"
+              value={report?.reportNo ?? "Generated automatically"}
+              className={cn(report && "font-mono")}
+              disabled
+            />
 
             <FieldDescription>
-              Assigned securely by the server during report creation.
+              {isEditing
+                ? "The report number is permanent and used for verification."
+                : "Assigned securely by the server during report creation."}
             </FieldDescription>
           </Field>
 
@@ -254,7 +294,7 @@ async function handleFormSubmit(values: TestReportFormValues) {
               placeholder="Enter complete client address"
               rows={3}
               aria-invalid={Boolean(errors.address)}
-              {...form.register("address")}
+              {...registerField("address")}
             />
 
             <FieldError errors={[errors.address]} />
@@ -282,7 +322,7 @@ async function handleFormSubmit(values: TestReportFormValues) {
               placeholder="Describe the testing services provided..."
               rows={3}
               aria-invalid={Boolean(errors.serviceDescription)}
-              {...form.register("serviceDescription")}
+              {...registerField("serviceDescription")}
             />
 
             <FieldError errors={[errors.serviceDescription]} />
@@ -298,7 +338,7 @@ async function handleFormSubmit(values: TestReportFormValues) {
               placeholder="e.g. ISO 10993-5:2009"
               maxLength={200}
               aria-invalid={Boolean(errors.regulation)}
-              {...form.register("regulation")}
+              {...registerField("regulation")}
             />
 
             <FieldError errors={[errors.regulation]} />
@@ -314,7 +354,7 @@ async function handleFormSubmit(values: TestReportFormValues) {
               placeholder="Describe the scope and objectives of the study..."
               rows={4}
               aria-invalid={Boolean(errors.studyScope)}
-              {...form.register("studyScope")}
+              {...registerField("studyScope")}
             />
 
             <FieldError errors={[errors.studyScope]} />
@@ -341,7 +381,7 @@ async function handleFormSubmit(values: TestReportFormValues) {
               id="testStartDate"
               type="date"
               aria-invalid={Boolean(errors.testStartDate)}
-              {...form.register("testStartDate")}
+              {...registerField("testStartDate")}
             />
 
             <FieldError errors={[errors.testStartDate]} />
@@ -356,7 +396,7 @@ async function handleFormSubmit(values: TestReportFormValues) {
               id="testEndDate"
               type="date"
               aria-invalid={Boolean(errors.testEndDate)}
-              {...form.register("testEndDate")}
+              {...registerField("testEndDate")}
             />
 
             <FieldError role="alert" errors={[errors.testEndDate]} />
@@ -374,7 +414,7 @@ async function handleFormSubmit(values: TestReportFormValues) {
               id="finalReportDate"
               type="date"
               aria-invalid={Boolean(errors.finalReportDate)}
-              {...form.register("finalReportDate")}
+              {...registerField("finalReportDate")}
             />
 
             <FieldError errors={[errors.finalReportDate]} />
@@ -392,30 +432,51 @@ async function handleFormSubmit(values: TestReportFormValues) {
       {/* Submission */}
       {submitError && (
         <div
-          role="status"
-          aria-live="polite"
-          className="rounded-lg border border-muted bg-muted/50 p-4 text-sm"
+          role="alert"
+          className="rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive"
         >
           {submitError}
         </div>
       )}
 
       <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+        {isEditing ? (
+          <Button
+            type="button"
+            variant="outline"
+            disabled={isSubmitting}
+            onClick={() => router.push(`/admin/test-report/${report?.id}`)}
+          >
+            Cancel
+          </Button>
+        ) : null}
+
         <Button
           type="button"
           variant="outline"
-          disabled={isSubmitting}
+          disabled={isSubmitting || (isEditing && !form.formState.isDirty)}
           onClick={() => {
-            form.reset();
+            form.reset(initialValues);
             setSubmitError(null);
           }}
         >
-          Reset Form
+          {isEditing ? "Discard Changes" : "Reset Form"}
         </Button>
 
-        <Button type="submit" disabled={isSubmitting || tests.length === 0}>
+        <Button
+          type="submit"
+          disabled={
+            isSubmitting ||
+            tests.length === 0 ||
+            (isEditing && !form.formState.isDirty)
+          }
+        >
           {isSubmitting && <Loader2 className="mr-2 size-4 animate-spin" />}
-          Create Report
+          {isEditing
+            ? isSubmitting
+              ? "Saving…"
+              : "Save Changes"
+            : "Create Report"}
         </Button>
       </div>
     </form>
