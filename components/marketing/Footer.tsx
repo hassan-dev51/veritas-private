@@ -135,7 +135,7 @@ export default function Footer() {
                 </Link>
               </div>
 
-              <p className="text-sm">
+              {/* <p className="text-sm">
                 Mr. Luqman <span className="text-sky-600">Asst Technician</span>
               </p>
               <div className="flex gap-3">
@@ -146,7 +146,7 @@ export default function Footer() {
                 >
                   +92 306 8260027
                 </Link>
-              </div>
+              </div> */}
             </div>
           </div>
         </div>

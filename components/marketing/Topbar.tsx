@@ -25,13 +25,13 @@ export default function TopBar() {
           </div>
 
           {/* Phone */}
-          <a
+          {/* <a
             href="tel:+923068260027"
             className="flex items-center gap-1.5 transition-colors hover:text-white"
           >
             <Phone className="size-3.5 shrink-0" />
             <span className="whitespace-nowrap">+92 306 8260027</span>
-          </a>
+          </a> */}
 
           {/* Login */}
           {/* <Link
