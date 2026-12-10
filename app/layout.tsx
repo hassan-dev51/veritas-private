@@ -8,6 +8,8 @@ import { Navbar } from "@/components/navbar";
 import Footer from "@/components/marketing/Footer";
 import NextTopLoader from "nextjs-toploader";
 
+import { Analytics } from '@vercel/analytics/next';
+
 const roboto = Roboto({
   variable: "--font-roboto",
   subsets: ["latin"],
@@ -70,6 +72,7 @@ export default function RootLayout({
           <NextTopLoader color="white" />
           <Navbar />
           {children}
+          <Analytics />
           <Footer />
         </ClerkProvider>
       </body>
