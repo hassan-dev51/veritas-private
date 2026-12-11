@@ -42,7 +42,7 @@ export const metadata: Metadata = {
   authors: [{ name: "Veritas Lab Testing Pvt Ltd" }],
   creator: "Veritas Lab Testing Pvt Ltd",
   publisher: "Veritas Lab Testing Pvt Ltd",
-  metadataBase: new URL("https://labs.veritascert.com"),
+  metadataBase: new URL("https://veritaslabpvt.com"),
   openGraph: {
     type: "website",
     locale: "en_US",

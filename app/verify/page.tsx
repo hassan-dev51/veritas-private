@@ -12,6 +12,20 @@ export const metadata: Metadata = {
   },
 };
 
-export default function VerifyReportPage() {
-  return <VerifyReportForm />;
+type PageProps = {
+  searchParams: Promise<{ reportNo?: string | string[] }>;
+};
+
+export default async function VerifyReportPage({ searchParams }: PageProps) {
+  const { reportNo } = await searchParams;
+  const initialReportNo = (Array.isArray(reportNo) ? reportNo[0] : reportNo)
+    ?.trim()
+    .slice(0, 40);
+
+  return (
+    <VerifyReportForm
+      key={initialReportNo ?? ""}
+      initialReportNo={initialReportNo}
+    />
+  );
 }

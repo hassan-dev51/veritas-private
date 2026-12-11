@@ -12,8 +12,11 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
+import QRCode from "qrcode";
+
 import { Button } from "@/components/ui/button";
 import { CopyButton } from "@/components/admin/copy-button";
+import { ReportQrButton } from "@/components/admin/report-qr-button";
 import { Badge, CodeTag, Panel, StatusBadge } from "@/components/admin/ui";
 import {
   formatDate,
@@ -97,6 +100,16 @@ export default async function TestReportDetailPage({ params }: PageProps) {
     report.test.name !== report.testNameSnapshot ||
     report.test.code !== report.testCodeSnapshot;
 
+  const siteUrl = (
+    process.env.NEXT_PUBLIC_SITE_URL ?? "https://veritaslabpvt.com"
+  ).replace(/\/+$/, "");
+  const verifyUrl = `${siteUrl}/verify?reportNo=${encodeURIComponent(report.reportNo)}`;
+  const qrDataUrl = await QRCode.toDataURL(verifyUrl, {
+    errorCorrectionLevel: "M",
+    margin: 2,
+    width: 600,
+  });
+
   return (
     <div className="mx-auto w-full max-w-6xl space-y-6">
       <Button asChild variant="ghost" size="sm" className="-ml-2">
@@ -144,8 +157,17 @@ export default async function TestReportDetailPage({ params }: PageProps) {
           </div>
           <div className="flex flex-wrap gap-2">
             <CopyButton value={report.reportNo} label="Copy report no." />
+            <ReportQrButton
+              reportNo={report.reportNo}
+              verifyUrl={verifyUrl}
+              qrDataUrl={qrDataUrl}
+            />
             <Button asChild variant="outline" size="sm">
-              <Link href="/verify" target="_blank" rel="noopener noreferrer">
+              <Link
+                href={`/verify?reportNo=${encodeURIComponent(report.reportNo)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
                 <ExternalLink aria-hidden />
                 Verification page
               </Link>

@@ -1,16 +1,24 @@
 "use client";
 
-import { useState, useTransition, type FormEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  useTransition,
+  type FormEvent,
+} from "react";
 
 import {
   AlertCircle,
   ArrowRight,
   CalendarDays,
   CheckCircle2,
+  ClipboardList,
   FileCheck2,
   FileSearch,
   FlaskConical,
   Loader2,
+  MapPin,
   Search,
   ShieldCheck,
   ShieldX,
@@ -42,21 +50,23 @@ function getInputMessage(result: VerifyReportResult): string {
   }
 }
 
-export function VerifyReportForm() {
-  const [reportNumber, setReportNumber] = useState("");
+type VerifyReportFormProps = {
+  /** Report number from the `?reportNo=` query (e.g. a scanned QR code). */
+  initialReportNo?: string;
+};
+
+export function VerifyReportForm({ initialReportNo }: VerifyReportFormProps) {
+  const [reportNumber, setReportNumber] = useState(initialReportNo ?? "");
   const [result, setResult] = useState<VerifyReportResult | null>(null);
   const [isPending, startTransition] = useTransition();
+  const autoVerified = useRef(false);
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-
-    if (!reportNumber.trim() || isPending) return;
-
+  function runVerification(value: string) {
     setResult(null);
 
     startTransition(async () => {
       try {
-        const response = await verifyTestReport(reportNumber);
+        const response = await verifyTestReport(value);
         setResult(response);
       } catch {
         setResult({
@@ -65,6 +75,21 @@ export function VerifyReportForm() {
         });
       }
     });
+  }
+
+  // Opened from a QR code link: verify straight away.
+  useEffect(() => {
+    if (autoVerified.current || !initialReportNo) return;
+    autoVerified.current = true;
+    runVerification(initialReportNo);
+  }, [initialReportNo]);
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    if (!reportNumber.trim() || isPending) return;
+
+    runVerification(reportNumber);
   }
 
   function handleNewSearch() {
@@ -242,7 +267,20 @@ export function VerifyReportForm() {
                   value={result.report.clientName}
                 />
 
+                <DetailItem
+                  icon={<MapPin />}
+                  label="Client Address"
+                  value={result.report.clientAddress}
+                />
+
                 <StandardList value={result.report.regulation} />
+
+                <DetailItem
+                  icon={<ClipboardList />}
+                  label="Study Scope"
+                  value={result.report.studyScope}
+                  fullWidth
+                />
               </div>
 
               <div className="border-t pt-6">
@@ -362,11 +400,12 @@ type DetailItemProps = {
   icon: React.ReactNode;
   label: string;
   value: string;
+  fullWidth?: boolean;
 };
 
-function DetailItem({ icon, label, value }: DetailItemProps) {
+function DetailItem({ icon, label, value, fullWidth }: DetailItemProps) {
   return (
-    <div className="flex min-w-0 gap-3">
+    <div className={`flex min-w-0 gap-3${fullWidth ? " sm:col-span-2" : ""}`}>
       <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-600 [&_svg]:size-5">
         {icon}
       </div>
@@ -375,7 +414,7 @@ function DetailItem({ icon, label, value }: DetailItemProps) {
         <p className="text-xs font-medium uppercase tracking-wider text-slate-500">
           {label}
         </p>
-        <p className="mt-1 wrap-break-word text-sm font-semibold text-slate-900">
+        <p className="mt-1 wrap-break-word whitespace-pre-line text-sm font-semibold text-slate-900">
           {value}
         </p>
       </div>

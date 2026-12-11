@@ -3,7 +3,9 @@ export type VerifiedReport = {
   testName: string;
   testCode: string;
   clientName: string;
+  clientAddress: string;
   regulation: string;
+  studyScope: string;
   testStartDate: string;
   testEndDate: string;
   finalReportDate: string;
